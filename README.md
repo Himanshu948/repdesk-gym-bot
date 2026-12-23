@@ -1,18 +1,88 @@
-# RepDesk — Gym management bot
+# RepDesk 🏋️
 
-AI-assisted Python and SQLite portfolio prototype for a WhatsApp-style gym front desk. The offline CLI works with fictional members and sample plans. It handles membership status, dues, check-in, staff requests and reminder preferences.
+**A WhatsApp-style gym front-desk bot prototype.**
+
+RepDesk explores how a gym could automate routine membership questions. It uses a local Python command interface with SQLite, plus a separate Meta webhook sandbox kit. The core requires no third-party Python packages.
+
+![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB) ![SQLite](https://img.shields.io/badge/SQLite-Local%20storage-003B57) ![Tests](https://img.shields.io/badge/local%20tests-11%20passing-brightgreen)
+
+## Features
+
+| Command | Demonstrates |
+| --- | --- |
+| `PLANS` | Sample monthly and quarterly memberships |
+| `STATUS` | Active/expired membership and renewal date |
+| `DUES` | Sample fee balances without collecting money |
+| `CHECKIN 4821` | Demo attendance; duplicate check-in rejected |
+| `STAFF` | Store a staff request locally |
+| `START` / `STOP` | Save reminder preferences, not send reminders |
 
 ## Run locally
 
-Use Python 3.8+ (no third-party packages required).
+Download the repository or clone it, then run in a terminal with Python 3.8+:
 
-```sh
+```bash
 python bot.py
+```
+
+On Windows, `py bot.py` works too. Type `EXIT` to quit. All seed records are fictional. Test an expired or unregistered member with `python bot.py --demo-member demo2` or `python bot.py --demo-member unknown`.
+
+### Example from the local CLI
+
+```text
+OFFLINE DEMO | No WhatsApp messages sent
+You: STATUS
+Bot: Aarav: Active. Membership end date: 2026-12-29.
+You: DUES
+Bot: Demo fee balance: ₹500.00. Contact staff to renew.
+You: CHECKIN 4821
+Bot: Check-in recorded.
+You: CHECKIN 4821
+Bot: Already checked in today.
+```
+
+Expiry dates are seeded relative to the first run; the output date above is from one local test.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A["Local CLI"] --> D["Command handler"]
+  B["Meta test webhook (sandbox)"] --> V["Signature and recipient validation"]
+  V --> E["Duplicate event guard"]
+  E --> D
+  D <--> S[("SQLite demo database")]
+  D --> R["Response text"]
+  R --> A
+  R --> W["Test API sender (requires own credentials)"]
+```
+
+The webhook kit validates signatures, allows only the configured test recipient and phone ID, deduplicates event IDs and restricts WhatsApp commands. Live delivery requires a separate test configuration.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `bot.py` | Command routing, demo seed data and database operations |
+| `webhook.py` | Meta sandbox webhook verification and controlled sender |
+| `run_test_bot.py` | Local launcher with hidden credential prompts |
+| `test_bot.py` | Core membership and attendance tests |
+| `test_webhook.py` | Simulated signature, recipient and event-handling tests |
+| [META_TEST_SETUP.md](META_TEST_SETUP.md) | Optional, test-number-only setup instructions |
+
+## Testing
+
+```bash
 python -m unittest -v
 ```
 
-Type `STATUS`, `DUES`, `PLANS`, `CHECKIN 4821`, `STAFF`, or `EXIT`. The test kit includes a Meta webhook with signature validation, a test-recipient allowlist and duplicate-event handling; automated tests simulate Meta delivery. See `META_TEST_SETUP.md` for sandbox steps.
+**11/11 tests passed.** Six test core command logic; five test signed webhook samples, invalid signatures, verification, duplicate events, rejected senders and retry behavior. The tests use mock sender functions: they do **not** verify a real WhatsApp message.
 
-## Limitations
+## Limits and roadmap
 
-No real WhatsApp delivery, gym member accounts, payments or scheduled reminders were verified. This is not production-ready. Use only a Meta test number and verified test recipient; do not commit credentials or databases. All sample member records are fictional. AI coding assistance was used for this prototype.
+- No real gym customers, production WhatsApp delivery, actual payments, scheduled messages or physical-location verification.
+- The demo desk code is not suitable for real attendance security.
+- A real deployment needs verified member identities, staff authorization, HTTPS, approved message templates and consent management.
+- Never commit access tokens, secrets, real member data or local databases.
+
+AI coding assistance was used to produce this student portfolio prototype; this is not a production gym-management service.
